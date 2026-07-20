@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Diagnóstico de campanha</title>
+<style>
+  :root {
+    --bg-page: #F4F3EF;
+    --surface: #FFFFFF;
+    --surface-muted: #F0EFEA;
+    --text-primary: #1B2420;
+    --text-secondary: #5B655F;
+    --text-muted: #8B948E;
+    --border: #E3E1DA;
+    --green-dark: #123336;
+    --stage-1: #3178C6;
+    --stage-2: #6B5FBF;
+    --stage-3: #9C4FA8;
+    --stage-4: #C24F86;
+    --stage-5: #D97757;
+    --stage-6: #D9483C;
+    --stage-final: #1F9E5C;
+    --success-bg: #E6F4EA;
+    --success-text: #1F7A3D;
+    --warning-bg: #FBF1DD;
+    --warning-text: #8A5A0B;
+    --danger-bg: #FBE9E9;
+    --danger-text: #B23434;
+    --accent-bg: #E6F1FB;
+    --accent-text: #0C447C;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px;
+    background: var(--bg-page);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--text-primary);
+  }
+  .page { max-width: 1080px; margin: 0 auto; }
+  .topbar {
+    background: var(--green-dark);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .topbar .title { color: #FFFFFF; font-size: 13px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+  .field-row { display: flex; align-items: center; gap: 8px; }
+  .field-row label { color: rgba(255,255,255,0.7); font-size: 12px; }
+  select, input, button {
+    font-family: inherit; font-size: 12px; border-radius: 6px;
+  }
+  .topbar select, .topbar input {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
+    color: #FFFFFF; padding: 5px 8px;
+  }
+  .topbar select option { color: #1B2420; }
+  .btn {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    color: #FFFFFF; padding: 5px 12px; cursor: pointer; font-weight: 600;
+  }
+  .btn:hover { background: rgba(255,255,255,0.25); }
+  .control-bar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .control-bar select { background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-primary); padding: 6px 10px; }
+  .btn-light {
+    background: var(--surface-muted); border: 1px solid var(--border); color: var(--text-primary);
+    padding: 6px 14px; cursor: pointer; font-weight: 600;
+  }
+  .btn-light:hover { background: var(--border); }
+  .entry-form {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 20px; display: none; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  .entry-form.open { display: grid; }
+  .entry-form label { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 3px; }
+  .entry-form input { width: 100%; padding: 6px 8px; border: 1px solid var(--border); background: var(--surface-muted); color: var(--text-primary); }
+  .entry-form .full { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 4px; }
+  .wrap { background: var(--surface); border-radius: 0 0 var(--radius) var(--radius); padding: 20px; display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
+  .card { background: var(--surface-muted); border-radius: var(--radius); padding: 12px 14px; }
+  .card p.label { font-size: 11px; color: var(--text-muted); margin: 0 0 4px; text-transform: uppercase; letter-spacing: .02em; }
+  .card p.value { font-size: 19px; font-weight: 600; margin: 0; }
+  .card input.edit-field {
+    font-size: 19px; font-weight: 600; margin: 0; width: 100%;
+    border: none; background: transparent; color: var(--text-primary); padding: 0;
+  }
+  .card input.edit-field:focus { outline: none; border-bottom: 1px solid var(--stage-1); }
+  .side { display: flex; flex-direction: column; gap: 8px; }
+  .side h2 { font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin: 8px 0 2px; letter-spacing: .04em; }
+  .side h2:first-child { margin-top: 0; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    padding: 10px 16px; font-size: 13px; font-weight: 600;
+    color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab-btn.active { color: var(--green-dark); border-bottom-color: var(--stage-1); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .stage-label { font-size: 12px; color: var(--text-secondary); margin: 0 0 4px; font-weight: 600; }
+  .bar-track { display: flex; justify-content: center; margin-bottom: 4px; }
+  .bar {
+    height: 38px; border-radius: var(--radius); min-width: 15%;
+    display: flex; align-items: center; justify-content: center;
+    color: #FFFFFF; font-size: 13px; font-weight: 700;
+  }
+  .arrow-row { display: flex; justify-content: center; margin: 2px 0; }
+  .arrow-row .arrow { color: var(--text-muted); font-size: 12px; }
+  .badge-row { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; margin-bottom: 6px; flex-wrap: wrap; }
+  .delta-row { display: flex; justify-content: center; font-size: 10.5px; margin-bottom: 14px; }
+  .badge { padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .badge.success { background: var(--success-bg); color: var(--success-text); }
+  .badge.warning { background: var(--warning-bg); color: var(--warning-text); }
+  .badge.accent { background: var(--accent-bg); color: var(--accent-text); }
+  .ref { color: var(--text-muted); }
+  .delta-up { color: var(--success-text); font-weight: 600; }
+  .delta-down { color: var(--danger-text); font-weight: 600; }
+  .delta-flat { color: var(--text-muted); }
+  .fin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
+  .fin-card { background: var(--surface-muted); border-radius: var(--radius); padding: 14px; }
+  .fin-card p.label { font-size: 11px; color: var(--text-muted); margin: 0 0 4px; }
+  .fin-card p.value { font-size: 21px; font-weight: 600; margin: 0; }
+  .status-banner { background: var(--success-bg); border-radius: var(--radius); padding: 12px 16px; margin-top: 12px; }
+  .status-banner.danger { background: var(--danger-bg); }
+  .status-banner p.title { font-size: 13px; font-weight: 600; color: var(--success-text); margin: 0 0 4px; }
+  .status-banner.danger p.title { color: var(--danger-text); }
+  .status-banner p.body { font-size: 12px; color: var(--text-secondary); margin: 0; }
+  .empty-state { padding: 60px 20px; text-align: center; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topbar">
+    <span class="title">Diagnóstico de campanha</span>
+    <div class="field-row">
+      <label for="clientSelect">Cliente</label>
+      <select id="clientSelect"></select>
+      <button class="btn" id="newClientBtn">+ Cliente</button>
+    </div>
+  </div>
+
+  <div class="control-bar">
+    <div class="field-row">
+      <label for="entrySelect">Análise</label>
+      <select id="entrySelect"></select>
+    </div>
+    <button class="btn-light" id="newEntryBtn">+ Nova análise</button>
+  </div>
+
+  <div class="entry-form" id="entryForm">
+    <div><label>Início do período</label><input type="date" id="f-start"></div>
+    <div><label>Fim do período</label><input type="date" id="f-end"></div>
+    <div><label>Impressões</label><input type="number" id="f-impressoes"></div>
+    <div><label>Cliques</label><input type="number" id="f-cliques"></div>
+    <div><label>Leads</label><input type="number" id="f-leads"></div>
+    <div><label>Leads qualificados</label><input type="number" id="f-qualificados"></div>
+    <div><label>Agendamentos</label><input type="number" id="f-agendamentos"></div>
+    <div><label>Comparecimentos</label><input type="number" id="f-comparecimentos"></div>
+    <div><label>Vendas</label><input type="number" id="f-vendas"></div>
+    <div><label>Investido (R$)</label><input type="number" id="f-investimento"></div>
+    <div><label>Faturamento (R$)</label><input type="number" id="f-faturamento"></div>
+    <div><label>CAC teto (R$)</label><input type="number" id="f-cacteto"></div>
+    <div class="full">
+      <button class="btn-light" id="saveEntryBtn">Salvar análise</button>
+      <button class="btn-light" id="cancelEntryBtn">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="wrap" id="dashboard">
+    <div class="empty-state">Cadastre um cliente e uma análise pra ver o painel.</div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'diagnostico_campanha_v1';
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { clients: [] };
+}
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+let data = loadData();
+let currentClientId = data.clients[0] ? data.clients[0].id : null;
+let currentEntryId = null;
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function getClient(id) { return data.clients.find(c => c.id === id); }
+
+function sortedEntries(client) {
+  return [...client.entries].sort((a, b) => a.end.localeCompare(b.end));
+}
+
+function renderClientSelect() {
+  const sel = document.getElementById('clientSelect');
+  sel.innerHTML = data.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (currentClientId) sel.value = currentClientId;
+}
+
+function renderEntrySelect() {
+  const sel = document.getElementById('entrySelect');
+  const client = getClient(currentClientId);
+  if (!client || client.entries.length === 0) {
+    sel.innerHTML = '<option>sem análises</option>';
+    currentEntryId = null;
+    return;
+  }
+  const entries = sortedEntries(client);
+  sel.innerHTML = entries.map(e => `<option value="${e.id}">${formatDate(e.start)} a ${formatDate(e.end)}</option>`).join('');
+  if (!currentEntryId || !entries.find(e => e.id === currentEntryId)) {
+    currentEntryId = entries[entries.length - 1].id;
+  }
+  sel.value = currentEntryId;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const [y, m, day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+function fmtNum(n) { return Math.round(n).toLocaleString('pt-BR'); }
+function fmtMoney(n) { return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtPct(n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
+
+function computeMetrics(e) {
+  const m = {};
+  m.ctr = e.impressoes > 0 ? (e.cliques / e.impressoes) * 100 : 0;
+  m.txConversao = e.cliques > 0 ? (e.leads / e.cliques) * 100 : 0;
+  m.txQualificacao = e.leads > 0 ? (e.qualificados / e.leads) * 100 : 0;
+  m.txAgendamento = e.qualificados > 0 ? (e.agendamentos / e.qualificados) * 100 : 0;
+  m.txComparecimento = e.agendamentos > 0 ? (e.comparecimentos / e.agendamentos) * 100 : 0;
+  m.txFechamento = e.comparecimentos > 0 ? (e.vendas / e.comparecimentos) * 100 : 0;
+  m.cpm = e.impressoes > 0 ? (e.investimento / e.impressoes) * 1000 : 0;
+  m.custoLead = e.leads > 0 ? e.investimento / e.leads : 0;
+  m.custoQualificado = e.qualificados > 0 ? e.investimento / e.qualificados : 0;
+  m.custoAgendamento = e.agendamentos > 0 ? e.investimento / e.agendamentos : 0;
+  m.custoComparecimento = e.comparecimentos > 0 ? e.investimento / e.comparecimentos : 0;
+  m.cac = e.vendas > 0 ? e.investimento / e.vendas : 0;
+  m.roas = e.investimento > 0 ? e.faturamento / e.investimento : 0;
+  m.ticketMedio = e.vendas > 0 ? e.faturamento / e.vendas : 0;
+  return m;
+}
+
+function deltaBadge(curr, prev, higherIsBetter, isPct) {
+  if (prev === undefined || prev === null) return '';
+  const diff = curr - prev;
+  if (Math.abs(diff) < 0.01) return '<span class="delta-flat">= vs análise anterior</span>';
+  const good = higherIsBetter ? diff > 0 : diff < 0;
+  const cls = good ? 'delta-up' : 'delta-down';
+  const sign = diff > 0 ? '+' : '';
+  const text = isPct ? sign + diff.toFixed(1) + 'pts' : sign + 'R$ ' + Math.abs(diff).toFixed(2).replace('.', ',');
+  return `<span class="${cls}">${text} vs análise anterior</span>`;
+}
+
+function stageWidth(index, total) {
+  const widths7 = [100, 87, 74, 61, 48, 35, 22];
+  return (total === 7 ? widths7[index] : widths7[index]) + '%';
+}
+
+function renderDashboard() {
+  const client = getClient(currentClientId);
+  const dash = document.getElementById('dashboard');
+  if (!client || !currentEntryId) {
+    dash.innerHTML = '<div class="empty-state">Cadastre um cliente e uma análise pra ver o painel.</div>';
+    return;
+  }
+  const entries = sortedEntries(client);
+  const idx = entries.findIndex(e => e.id === currentEntryId);
+  const e = entries[idx];
+  const prev = idx > 0 ? entries[idx - 1] : null;
+  const m = computeMetrics(e);
+  const pm = prev ? computeMetrics(prev) : null;
+
+  const base = e.impressoes;
+  const cacOk = e.cacteto > 0 && m.cac <= e.cacteto;
+
+  dash.innerHTML = `
+    <div class="side">
+      <h2>Funil</h2>
+      <div class="card"><p class="label">Impressões</p><input class="edit-field" data-field="impressoes" type="number" value="${e.impressoes}"></div>
+      <div class="card"><p class="label">Cliques</p><input class="edit-field" data-field="cliques" type="number" value="${e.cliques}"></div>
+      <div class="card"><p class="label">Leads</p><input class="edit-field" data-field="leads" type="number" value="${e.leads}"></div>
+      <div class="card"><p class="label">Leads qualificados</p><input class="edit-field" data-field="qualificados" type="number" value="${e.qualificados}"></div>
+      <div class="card"><p class="label">Agendamentos</p><input class="edit-field" data-field="agendamentos" type="number" value="${e.agendamentos}"></div>
+      <div class="card"><p class="label">Comparecimentos</p><input class="edit-field" data-field="comparecimentos" type="number" value="${e.comparecimentos}"></div>
+      <div class="card"><p class="label">Vendas</p><input class="edit-field" data-field="vendas" type="number" value="${e.vendas}"></div>
+      <h2>Financeiro</h2>
+      <div class="card"><p class="label">Investido</p><input class="edit-field" data-field="investimento" type="number" step="0.01" value="${e.investimento}"></div>
+      <div class="card"><p class="label">Faturamento</p><input class="edit-field" data-field="faturamento" type="number" step="0.01" value="${e.faturamento}"></div>
+      <div class="card"><p class="label">CAC teto</p><input class="edit-field" data-field="cacteto" type="number" step="0.01" value="${e.cacteto}"></div>
+    </div>
+
+    <div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="rates">Funil de taxas</button>
+        <button class="tab-btn" data-tab="cost">Funil de custo</button>
+      </div>
+
+      <div id="rates" class="tab-panel active">
+        <p class="stage-label">Impressões</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-1); width: ${stageWidth(0,7)};">${fmtNum(e.impressoes)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">CTR ${fmtPct(m.ctr)}</span></div>
+
+        <p class="stage-label">Cliques</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-2); width: ${stageWidth(1,7)};">${fmtNum(e.cliques)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Tx. conversão ${fmtPct(m.txConversao)}</span></div>
+
+        <p class="stage-label">Leads</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-3); width: ${stageWidth(2,7)};">${fmtNum(e.leads)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Tx. qualificação ${fmtPct(m.txQualificacao)}</span></div>
+
+        <p class="stage-label">Leads qualificados</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-4); width: ${stageWidth(3,7)};">${fmtNum(e.qualificados)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Tx. agendamento ${fmtPct(m.txAgendamento)}</span></div>
+
+        <p class="stage-label">Agendamentos</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-5); width: ${stageWidth(4,7)};">${fmtNum(e.agendamentos)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Tx. comparecimento ${fmtPct(m.txComparecimento)}</span></div>
+
+        <p class="stage-label">Comparecimentos</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-6); width: ${stageWidth(5,7)};">${fmtNum(e.comparecimentos)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Tx. fechamento ${fmtPct(m.txFechamento)}</span></div>
+
+        <p class="stage-label">Vendas</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-final); width: ${stageWidth(6,7)};">${fmtNum(e.vendas)}</div></div>
+      </div>
+
+      <div id="cost" class="tab-panel">
+        <p class="stage-label">Impressões</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-1); width: ${stageWidth(0,7)};">${fmtNum(e.impressoes)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">CPM ${fmtMoney(m.cpm)}</span></div>
+
+        <p class="stage-label">Cliques</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-2); width: ${stageWidth(1,7)};">${fmtNum(e.cliques)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Custo / lead ${fmtMoney(m.custoLead)}</span></div>
+
+        <p class="stage-label">Leads</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-3); width: ${stageWidth(2,7)};">${fmtNum(e.leads)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Custo / qualificado ${fmtMoney(m.custoQualificado)}</span></div>
+
+        <p class="stage-label">Leads qualificados</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-4); width: ${stageWidth(3,7)};">${fmtNum(e.qualificados)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Custo / agendamento ${fmtMoney(m.custoAgendamento)}</span></div>
+
+        <p class="stage-label">Agendamentos</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-5); width: ${stageWidth(4,7)};">${fmtNum(e.agendamentos)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span style="font-weight: 600;">Custo / comparecimento ${fmtMoney(m.custoComparecimento)}</span></div>
+
+        <p class="stage-label">Comparecimentos</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-6); width: ${stageWidth(5,7)};">${fmtNum(e.comparecimentos)}</div></div>
+        <div class="arrow-row"><span class="arrow">&#8595;</span></div>
+        <div class="badge-row"><span class="badge accent">CAC ${fmtMoney(m.cac)} ${cacOk ? '— dentro do teto' : '— acima do teto'}</span><span class="ref">CAC teto: ${fmtMoney(e.cacteto)}</span></div>
+
+        <p class="stage-label">Vendas</p>
+        <div class="bar-track"><div class="bar" style="background: var(--stage-final); width: ${stageWidth(6,7)};">${fmtNum(e.vendas)}</div></div>
+      </div>
+
+      <div class="fin-grid">
+        <div class="fin-card"><p class="label">Faturamento</p><p class="value">${fmtMoney(e.faturamento)}</p></div>
+        <div class="fin-card"><p class="label">ROAS</p><p class="value">${m.roas.toFixed(1)}x</p></div>
+        <div class="fin-card"><p class="label">Ticket médio</p><p class="value">${fmtMoney(m.ticketMedio)}</p></div>
+        <div class="fin-card"><p class="label">CAC vs. teto</p><p class="value">${fmtMoney(m.cac)} <span style="font-size: 13px; color: var(--text-muted); font-weight: 400;">/ ${fmtMoney(e.cacteto)}</span></p></div>
+      </div>
+
+      <div class="status-banner ${cacOk ? '' : 'danger'}">
+        <p class="title">${cacOk ? 'Campanha saudável' : 'CAC acima do teto — investigue o funil'}</p>
+        <p class="body">${cacOk ? 'CAC dentro do teto. Compare as taxas com a análise anterior pra acompanhar evolução.' : 'CAC está acima do teto definido. Veja no funil de taxas qual etapa teve o maior gap pra priorizar ação.'}</p>
+      </div>
+    </div>
+  `;
+
+  dash.querySelectorAll('.edit-field').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const field = inp.dataset.field;
+      e[field] = parseFloat(inp.value) || 0;
+      saveData(data);
+      renderDashboard();
+    });
+  });
+
+  dash.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dash.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      dash.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      dash.querySelector('#' + btn.dataset.tab).classList.add('active');
+    });
+  });
+}
+
+function renderAll() {
+  renderClientSelect();
+  renderEntrySelect();
+  renderDashboard();
+}
+
+document.getElementById('clientSelect').addEventListener('change', e => {
+  currentClientId = e.target.value;
+  currentEntryId = null;
+  renderAll();
+});
+
+document.getElementById('entrySelect').addEventListener('change', e => {
+  currentEntryId = e.target.value;
+  renderDashboard();
+});
+
+document.getElementById('newClientBtn').addEventListener('click', () => {
+  const name = prompt('Nome do cliente / campanha:');
+  if (!name) return;
+  const client = { id: uid(), name, entries: [] };
+  data.clients.push(client);
+  currentClientId = client.id;
+  currentEntryId = null;
+  saveData(data);
+  renderAll();
+});
+
+document.getElementById('newEntryBtn').addEventListener('click', () => {
+  if (!currentClientId) { alert('Cadastre um cliente primeiro.'); return; }
+  document.getElementById('entryForm').classList.add('open');
+});
+
+document.getElementById('cancelEntryBtn').addEventListener('click', () => {
+  document.getElementById('entryForm').classList.remove('open');
+});
+
+document.getElementById('saveEntryBtn').addEventListener('click', () => {
+  const client = getClient(currentClientId);
+  const entry = {
+    id: uid(),
+    start: document.getElementById('f-start').value,
+    end: document.getElementById('f-end').value,
+    impressoes: parseFloat(document.getElementById('f-impressoes').value) || 0,
+    cliques: parseFloat(document.getElementById('f-cliques').value) || 0,
+    leads: parseFloat(document.getElementById('f-leads').value) || 0,
+    qualificados: parseFloat(document.getElementById('f-qualificados').value) || 0,
+    agendamentos: parseFloat(document.getElementById('f-agendamentos').value) || 0,
+    comparecimentos: parseFloat(document.getElementById('f-comparecimentos').value) || 0,
+    vendas: parseFloat(document.getElementById('f-vendas').value) || 0,
+    investimento: parseFloat(document.getElementById('f-investimento').value) || 0,
+    faturamento: parseFloat(document.getElementById('f-faturamento').value) || 0,
+    cacteto: parseFloat(document.getElementById('f-cacteto').value) || 0
+  };
+  if (!entry.end) { alert('Preencha ao menos a data fim do período.'); return; }
+  client.entries.push(entry);
+  currentEntryId = entry.id;
+  saveData(data);
+  document.getElementById('entryForm').classList.remove('open');
+  document.querySelectorAll('.entry-form input').forEach(i => i.value = '');
+  renderAll();
+});
+
+if (data.clients.length === 0) {
+  const client = {
+    id: uid(), name: 'Cliente exemplo',
+    entries: [
+      { id: uid(), start: '2026-04-01', end: '2026-04-30', impressoes: 140000, cliques: 2600, leads: 260, qualificados: 120, agendamentos: 70, comparecimentos: 45, vendas: 16, investimento: 2800, faturamento: 48000, cacteto: 400 },
+      { id: uid(), start: '2026-05-01', end: '2026-05-31', impressoes: 150000, cliques: 3000, leads: 300, qualificados: 150, agendamentos: 90, comparecimentos: 63, vendas: 25, investimento: 3000, faturamento: 75000, cacteto: 400 }
+    ]
+  };
+  data.clients.push(client);
+  currentClientId = client.id;
+  saveData(data);
+}
+
+renderAll();
+</script>
+</body>
+</html>
