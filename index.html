@@ -149,6 +149,7 @@
       <select id="entrySelect"></select>
     </div>
     <button class="btn-light" id="newEntryBtn">+ Nova análise</button>
+    <button class="btn-light" id="deleteEntryBtn" style="color: var(--danger-text);">Excluir análise</button>
   </div>
 
   <div class="entry-form" id="entryForm">
@@ -445,6 +446,19 @@ document.getElementById('newEntryBtn').addEventListener('click', () => {
 
 document.getElementById('cancelEntryBtn').addEventListener('click', () => {
   document.getElementById('entryForm').classList.remove('open');
+});
+
+document.getElementById('deleteEntryBtn').addEventListener('click', () => {
+  const client = getClient(currentClientId);
+  if (!client || !currentEntryId) return;
+  const entry = client.entries.find(e => e.id === currentEntryId);
+  if (!entry) return;
+  const ok = confirm(`Excluir a análise de ${formatDate(entry.start)} a ${formatDate(entry.end)}? Essa ação não pode ser desfeita.`);
+  if (!ok) return;
+  client.entries = client.entries.filter(e => e.id !== currentEntryId);
+  currentEntryId = null;
+  saveData(data);
+  renderAll();
 });
 
 document.getElementById('saveEntryBtn').addEventListener('click', () => {
